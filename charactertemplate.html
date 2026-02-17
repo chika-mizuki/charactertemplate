@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIキャラシート生成メーカー (AI Character Sheet Generator)</title>
+    <style>
+        :root {
+            --primary: #FF6B9D;
+            /* Sakura Pink */
+            --accent: #4D96FF;
+            /* Sky Blue */
+            --bg: #F9FAFB;
+            --card: #FFFFFF;
+            --text: #374151;
+            --border: #E5E7EB;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 32px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 32px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 16px;
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: 24px;
+            margin: 0 0 8px 0;
+        }
+
+        p.subtitle {
+            color: #6B7280;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #4B5563;
+        }
+
+        /* Update inputs to allow manual entry */
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+            margin-bottom: 8px;
+            /* Spacing for buttons */
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(77, 150, 255, 0.1);
+        }
+
+        /* Preset Buttons (Pills) */
+        .pill-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pill-btn {
+            background-color: #F3F4F6;
+            border: 1px solid #E5E7EB;
+            border-radius: 16px;
+            padding: 4px 12px;
+            font-size: 12px;
+            color: #4B5563;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pill-btn:hover {
+            background-color: #E5E7EB;
+            color: var(--text);
+        }
+
+        .pill-btn.active {
+            background-color: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .row {
+            display: flex;
+            gap: 16px;
+        }
+
+        .col {
+            flex: 1;
+        }
+
+        button.generate-btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary), #FF8EBD);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            margin-top: 16px;
+        }
+
+        button.generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 157, 0.3);
+        }
+
+        button.generate-btn:active {
+            transform: translateY(0);
+        }
+
+        .result-area {
+            margin-top: 32px;
+            background: #F3F4F6;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+            resize: vertical;
+            margin-bottom: 12px;
+            background: white;
+        }
+
+        button.copy-btn {
+            background-color: var(--text);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        button.copy-btn:hover {
+            background-color: #1F2937;
+        }
+
+        .tips {
+            margin-top: 16px;
+            font-size: 12px;
+            color: #6B7280;
+            background: #EFF6FF;
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 4px solid var(--accent);
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            .row {
+                flex-direction: column;
+                gap: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>💎 AI Character Sheet Generator</h1>
+            <p class="subtitle">日本語ボタンを選べば英語入力を補完！自由入力もOKです</p>
+        </header>
+
+        <div id="generator-form">
+            <!-- Name & Gender -->
+            <div class="row">
+                <div class="col form-group">
+                    <label>キャラクター名 (Name)</label>
+                    <input type="text" id="charName" placeholder="例: Alice" value="Alice">
+                </div>
+                <div class="col form-group">
+                    <label>性別・年代</label>
+                    <!-- Keep gender as dropdown for safety/simplicity, but could be input too -->
+                    <select id="charGender">
+                        <option value="young girl">少女 (Young Girl)</option>
+                        <option value="young boy">少年 (Young Boy)</option>
+                        <option value="woman">女性 (Woman)</option>
+                        <option value="man">男性 (Man)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Hair -->
+            <div class="row">
+                <div class="col form-group">
+                    <label>髪色 (Hair Color)</label>
+                    <input type="text" id="hairColor" placeholder="クリックで選択 / 自由入力(英語)" value="blonde">
+                    <div class="pill-container">
+                        <button class="pill-btn" onclick="setValue('hairColor', 'blonde')">金髪</button>
+                        <button class="pill-btn" onclick="setValue('hairColor', 'silver')">銀髪</button>
+                        <button class="pill-btn" onclick="setValue('hairColor', 'black')">黒髪</button>
+                        <button class="pill-btn" onclick="setValue('hairColor', 'brown')">茶髪</button>
+                        <button class="pill-btn" onclick="setValue('hairColor', 'red')">赤髪</button>
+                        <button class="pill-btn" onclick="setValue('hairColor', 'blue')">青髪</button>
+                        <button class="pill-btn" onclick="setValue('hairColor', 'pink')">ピンク</button>
+                        <button class="pill-btn" onclick="setValue('hairColor', 'purple')">紫</button>
+                        <button class="pill-btn" onclick="setValue('hairColor', 'white')">白髪</button>
+                        <button class="pill-btn" onclick="setValue('hairColor', 'green')">緑髪</button>
+                    </div>
+                </div>
+                <div class="col form-group">
+                    <label>髪型 (Hair Style)</label>
+                    <input type="text" id="hairStyle" placeholder="クリックで選択 / 自由入力(英語)" value="long hair">
+                    <div class="pill-container">
+                        <button class="pill-btn" onclick="setValue('hairStyle', 'long hair')">ロング</button>
+                        <button class="pill-btn" onclick="setValue('hairStyle', 'short hair')">ショート</button>
+                        <button class="pill-btn" onclick="setValue('hairStyle', 'medium hair')">ミディアム</button>
+                        <button class="pill-btn" onclick="setValue('hairStyle', 'ponytail')">ポニーテール</button>
+                        <button class="pill-btn" onclick="setValue('hairStyle', 'twintails')">ツインテール</button>
+                        <button class="pill-btn" onclick="setValue('hairStyle', 'bob cut')">ボブ</button>
+                        <button class="pill-btn" onclick="setValue('hairStyle', 'wavy hair')">ウェーブ</button>
+                        <button class="pill-btn" onclick="setValue('hairStyle', 'messy hair')">無造作</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Eyes & Expression -->
+            <div class="row">
+                <div class="col form-group">
+                    <label>目の色 (Eye Color)</label>
+                    <input type="text" id="eyeColor" placeholder="クリックで選択 / 自由入力(英語)" value="blue eyes">
+                    <div class="pill-container">
+                        <button class="pill-btn" onclick="setValue('eyeColor', 'blue eyes')">青</button>
+                        <button class="pill-btn" onclick="setValue('eyeColor', 'red eyes')">赤</button>
+                        <button class="pill-btn" onclick="setValue('eyeColor', 'green eyes')">緑</button>
+                        <button class="pill-btn" onclick="setValue('eyeColor', 'golden eyes')">金</button>
+                        <button class="pill-btn" onclick="setValue('eyeColor', 'brown eyes')">茶</button>
+                        <button class="pill-btn" onclick="setValue('eyeColor', 'purple eyes')">紫</button>
+                        <button class="pill-btn" onclick="setValue('eyeColor', 'black eyes')">黒</button>
+                        <button class="pill-btn" onclick="setValue('eyeColor', 'heterochromia')">オッドアイ</button>
+                    </div>
+                </div>
+                <div class="col form-group">
+                    <label>基本の表情 (Expression)</label>
+                    <input type="text" id="expression" placeholder="クリックで選択 / 自由入力(英語)" value="gentle smile">
+                    <div class="pill-container">
+                        <button class="pill-btn" onclick="setValue('expression', 'gentle smile')">優しい笑顔</button>
+                        <button class="pill-btn" onclick="setValue('expression', 'energetic smile')">元気な笑顔</button>
+                        <button class="pill-btn" onclick="setValue('expression', 'cool expression')">クール</button>
+                        <button class="pill-btn" onclick="setValue('expression', 'shy expression')">恥ずかしがり</button>
+                        <button class="pill-btn" onclick="setValue('expression', 'determined expression')">真剣</button>
+                        <button class="pill-btn" onclick="setValue('expression', 'neutral expression')">無表情</button>
+                        <button class="pill-btn" onclick="setValue('expression', 'smirk')">ニヤリ</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Outfit (Free Text) -->
+            <div class="form-group">
+                <label>服装 (Outfit)</label>
+                <input type="text" id="outfit"
+                    placeholder="例: white robe with blue embroidery / fantasy armor / school uniform"
+                    value="fantasy adventurer clothes">
+                <div class="pill-container">
+                    <button class="pill-btn" onclick="setValue('outfit', 'school uniform')">制服</button>
+                    <button class="pill-btn" onclick="setValue('outfit', 'white dress')">白いドレス</button>
+                    <button class="pill-btn" onclick="setValue('outfit', 'knight armor')">騎士の鎧</button>
+                    <button class="pill-btn" onclick="setValue('outfit', 'kimono')">着物</button>
+                    <button class="pill-btn" onclick="setValue('outfit', 'maid outfit')">メイド服</button>
+                    <button class="pill-btn" onclick="setValue('outfit', 'casual clothes')">私服</button>
+                </div>
+                <p style="font-size: 12px; color:#888; margin-top:4px;">※ 入力欄は英語推奨。ボタンを押すと英語が入力されます。</p>
+            </div>
+
+            <!-- Generate Button -->
+            <button class="generate-btn" onclick="generatePrompt()">プロンプトを生成する ✨</button>
+
+            <!-- Result Area -->
+            <div class="result-area">
+                <label>生成されたプロンプト (CopyしてNano Bananaに貼り付け)</label>
+                <textarea id="outputPrompt" readonly></textarea>
+                <button class="copy-btn" onclick="copyToClipboard()">
+                    <span id="copyText">📋 Copy Output</span>
+                </button>
+
+                <div class="tips">
+                    <strong>💡 ヒント:</strong>
+                    <ul>
+                        <li>このプロンプトは <strong>「左2/3に全身4面図」「右1/3に表情差分」</strong> が出るように調整されています。</li>
+                        <li>画像生成時のアスペクト比は <strong>「3:2 (横長)」</strong> に設定してください。</li>
+                        <li>もし衣装が安定しない場合は、`outfit` の部分を `( )` で囲んで強調してください。例: `(red dress:1.3)`</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function setValue(elementId, value) {
+            document.getElementById(elementId).value = value;
+            // Optional: Add visual feedback for active button?
+            // Simple implementation: just set value.
+        }
+
+        function generatePrompt() {
+            // Get values
+            const name = document.getElementById('charName').value || 'Character';
+            const gender = document.getElementById('charGender').value;
+            const hairColor = document.getElementById('hairColor').value;
+            const hairStyle = document.getElementById('hairStyle').value;
+            const eyeColor = document.getElementById('eyeColor').value;
+            const expression = document.getElementById('expression').value;
+            const outfit = document.getElementById('outfit').value;
+
+            // Construct keywords
+            const hair = `${hairColor} ${hairStyle}`;
+
+            // Define the Master Layout Prompt
+            // Adopting the "All-in-One split" logic we refined in the project
+            const prompt = `(best quality, masterpiece), character sheet of ${name}, 
+(${gender}:1.2), (${outfit}:1.3), (${hair}:1.2), ${eyeColor}, ${expression}, 
+white background, (asymmetrical grid layout:1.3), (split composition:1.2), 
+(left 2/3 side: "${name}" text logo, full body 4 views, front view, right side view, left side view, back view), (four views:1.5), 
+(right 1/3 side: column of 5 different expressions, laughing, angry, crying, surprised, blushing), 
+straight standing pose, anime game character design, (6 heads tall:1.4), vivid colors, clean lines, 2D mobile game asset`;
+
+            // Output and format (remove newlines for easier copying if preferred, but SD handles newlines fine)
+            // We keep newlines for readability in the textarea
+            document.getElementById('outputPrompt').value = prompt.replace(/\n/g, " ");
+        }
+
+        function copyToClipboard() {
+            const copyText = document.getElementById("outputPrompt");
+            copyText.select();
+            copyText.setSelectionRange(0, 99999); /* For mobile devices */
+            navigator.clipboard.writeText(copyText.value).then(() => {
+                const btnLabel = document.getElementById("copyText");
+                const originalText = btnLabel.innerText;
+                btnLabel.innerText = "✅ Copied!";
+                setTimeout(() => {
+                    btnLabel.innerText = originalText;
+                }, 2000);
+            });
+        }
+
+        // Generate specific prompt on load for demo
+        window.onload = generatePrompt;
+    </script>
+
+</body>
+
+</html>
